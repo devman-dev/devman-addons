@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mail_template_request_repaired" model="mail.template">
+        <field name="name">Mantenimiento: solicitud reparada</field>
+        <field name="model_id" ref="maintenance.model_maintenance_request"/>
+        <field name="email_to">{{ object.requester_email or (object.create_uid.partner_id.email or '') }}</field>
+        <field name="subject">Tu solicitud {{ object.number_seq or object.name }} fue reparada</field>
+        <field name="body_html" type="html">
+<div style="margin:0; padding:16px; font-family:Arial,Verdana,sans-serif; font-size:13px; color:#333;">
+    <p>Hola {{ object.requester_name or '' }}:</p>
+    <p>Tu solicitud de mantenimiento <strong>{{ object.number_seq or '' }}</strong>
+       — <strong>{{ object.name }}</strong> — fue marcada como <strong>Reparada</strong>.</p>
+    <ul style="margin:8px 0 8px 20px; padding:0;">
+        <li><strong>Campus:</strong> {{ object.campus or '-' }}</li>
+        <li><strong>Edificio:</strong> {{ object.edificio or '-' }}</li>
+        <li><strong>Espacio:</strong> {{ object.espacio or '-' }}</li>
+        <li><strong>Fecha de pedido:</strong> {{ object.request_date or '-' }}</li>
+        <li><strong>Fecha de resolución:</strong> {{ object.close_date or '-' }}</li>
+    </ul>
+    <p>Si tenés alguna observación sobre la reparación, respondé a este correo.</p>
+    <p>Saludos cordiales,<br/>Equipo de Mantenimiento</p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+        <field name="lang">{{ object.env.context.get('lang') or 'es_AR' }}</field>
+    </record>
+</odoo>
