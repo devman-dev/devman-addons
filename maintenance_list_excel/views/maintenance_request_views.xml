@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================================================ -->
+    <!-- VISTA DE LISTA: fechas, ubicación y columnas opcionales      -->
+    <!-- ============================================================ -->
+    <record id="maintenance_request_list_excel_inherit" model="ir.ui.view">
+        <field name="name">maintenance.request.list.excel</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_tree"/>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <!-- (a) Fecha de Pedido: visible para todos (estaba solo en modo developer) -->
+            <xpath expr="//field[@name='request_date']" position="replace">
+                <field name="request_date" string="Fecha de Pedido"/>
+            </xpath>
+
+            <!-- (b) Fecha de Resolución + (c) Espacio / Campus / Edificio -->
+            <xpath expr="//field[@name='request_date']" position="after">
+                <field name="close_date" string="Fecha de Resolución"/>
+                <field name="espacio"/>
+                <field name="campus" optional="hide"/>
+                <field name="edificio" optional="hide"/>
+            </xpath>
+
+            <!-- Categoría: disponible para todos como columna opcional
+                 (antes solo grupo equipment manager) -->
+            <xpath expr="//field[@name='category_id']" position="replace">
+                <field name="category_id" optional="hide"/>
+            </xpath>
+
+            <!-- (d) Resto de campos como columnas opcionales para armar el Excel -->
+            <xpath expr="//field[@name='stage_id']" position="after">
+                <field name="equipment_id" optional="hide"/>
+                <field name="maintenance_team_id" optional="hide"/>
+                <field name="maintenance_type" optional="hide"/>
+                <field name="schedule_date" optional="hide"/>
+                <field name="duration" optional="hide"/>
+                <field name="priority" optional="hide" widget="priority"/>
+                <field name="create_date" string="Creado el" optional="hide"/>
+                <field name="write_date" string="Última actualización" optional="hide"/>
+                <field name="description" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- VISTA DE FORMULARIO: mostrar espacio/campus/edificio         -->
+    <!-- ============================================================ -->
+    <record id="maintenance_request_form_ubicacion_inherit" model="ir.ui.view">
+        <field name="name">maintenance.request.form.ubicacion</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='equipment_id']" position="after">
+                <field name="espacio"/>
+                <field name="campus"/>
+                <field name="edificio"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
