@@ -8,8 +8,12 @@ import datetime
 import json
 import re
 from html import unescape
+from datetime import timezone as dt_timezone
+from zoneinfo import ZoneInfo
 
 _logger = logging.getLogger(__name__)
+
+_AR_TZ = ZoneInfo('America/Argentina/Buenos_Aires')
 
 class MaintenanceRequestAPI(http.Controller):
     TOKEN = 'Ar@%Zca$QhPExdwzrf9/QHikFSwgm9' #config['maintenance_api_token'] or os.environ.get('maintenance_api_token', 'Ar@%Zca$QhPExdwzrf9/QHikFSwgm9')
@@ -56,6 +60,15 @@ class MaintenanceRequestAPI(http.Controller):
             return value[:128] if value else None
 
         return None
+
+    def _iso_ar(self, dt):
+        """Datetime naive-UTC de Odoo -> ISO 8601 en hora Argentina (-03:00)."""
+        if not dt:
+            return None
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=dt_timezone.utc)
+        return dt.astimezone(_AR_TZ).isoformat()
+
     @http.route('/api/v1/maintenance/requests', auth='public', methods=['GET'], type='http', csrf=False)
     def list_requests(self, **kwargs):
         if not self._check_auth():
@@ -87,6 +100,26 @@ class MaintenanceRequestAPI(http.Controller):
             domain.append(('request_date', '<=', date_to))
 
         records = request.env['maintenance.request'].sudo().search(domain)
+
+        # Fecha-hora del primer paso a la etapa "Pedidos Asignados".
+        # El tracking de stage_id guarda new_value_integer con el id de la etapa
+        # (cubre también el nombre histórico "En progreso").
+        asignado_id = request.env['ir.model.data'].sudo()._xmlid_to_res_id(
+            'maintenance.stage_1', raise_if_not_found=False)
+        in_progress_by_id = {}
+        if asignado_id and records:
+            tracking = request.env['mail.tracking.value'].sudo().search([
+                ('mail_message_id.model', '=', 'maintenance.request'),
+                ('mail_message_id.res_id', 'in', records.ids),
+                ('field_id.name', '=', 'stage_id'),
+                ('new_value_integer', '=', asignado_id),
+            ])
+            for tv in tracking:
+                rid = tv.mail_message_id.res_id
+                d = tv.mail_message_id.date
+                if d and (rid not in in_progress_by_id or d < in_progress_by_id[rid]):
+                    in_progress_by_id[rid] = d
+
         result = [
             {
                 'id': rec.id,
@@ -98,6 +131,8 @@ class MaintenanceRequestAPI(http.Controller):
                 'stage': rec.stage_id.name,
                 'description': rec.description,
                 'request_date': rec.request_date.isoformat() if rec.request_date else None,
+                'create_datetime': self._iso_ar(rec.create_date),
+                'in_progress_datetime': self._iso_ar(in_progress_by_id.get(rec.id)),
                 'number_seq': rec.number_seq,
             }
             for rec in records
